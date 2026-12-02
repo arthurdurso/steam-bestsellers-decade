@@ -10,5 +10,14 @@ clean-targets: ["target", "dbt_packages"]
 
 models:
   steam:
+    bronze:
+      +schema: bronze
     staging:
       +materialized: view
+      +schema: silver
+    intermediate:
+      +materialized: view
+      +schema: silver
+    marts:
+      +materialized: table
+      +schema: gold

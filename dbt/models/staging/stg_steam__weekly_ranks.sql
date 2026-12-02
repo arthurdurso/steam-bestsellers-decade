@@ -2,7 +2,7 @@ WITH exploded AS (
   SELECT
     from_unixtime(response.start_date) AS week_start,
     explode(response.ranks) AS r
-  FROM read_files('/Volumes/steam/bronze/raw/top_sellers/', format => 'json')
+  FROM {{ ref('bronze_top_sellers') }} AS response
 )
 
 SELECT
