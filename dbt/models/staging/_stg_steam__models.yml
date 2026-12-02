@@ -27,3 +27,15 @@ models:
         description: "Identificador do jogo na Steam."
         data_tests:
           - not_null
+  - name: stg_steam__apps
+    description: "Uma linha por jogo, com os metadados da semana mais recente em que apareceu no ranking."
+    columns:
+      - name: appid
+        description: "Identificador do jogo na Steam."
+        data_tests: [unique, not_null]
+      - name: game_name
+        description: "Nome atual do jogo."
+        data_tests: [not_null]
+      - name: is_free
+        description: "Se o jogo é gratuito (free-to-play)."
+        data_tests: [not_null]
