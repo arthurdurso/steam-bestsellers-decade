@@ -1,0 +1,13 @@
+# Conexão do dbt com o Databricks. Os valores vêm de variáveis de ambiente (.env),
+# então este arquivo pode ficar no Git sem expor nenhum segredo.
+steam:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      catalog: steam
+      schema: silver
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 4
