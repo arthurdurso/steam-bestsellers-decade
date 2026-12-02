@@ -1,6 +1,6 @@
 WITH exploded AS (
   SELECT
-    from_unixtime(response.start_date) AS week_start,
+    to_date(timestamp_seconds(response.start_date)) AS week_start,
     explode(response.ranks) AS r
   FROM {{ ref('bronze_top_sellers') }} AS response
 )
