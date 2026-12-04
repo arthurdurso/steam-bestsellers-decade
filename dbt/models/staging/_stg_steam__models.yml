@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_steam__weekly_ranks
+    description: "Uma linha por semana × posição do ranking semanal de mais vendidos (top 100, EUA)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [week_start, rank]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [week_start, appid]
+    columns:
+      - name: week_start
+        description: "Início da semana (terça-feira, UTC)."
+        data_tests:
+          - not_null
+      - name: rank
+        description: "Posição no ranking (1 = maior receita na semana)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 100
+      - name: appid
+        description: "Identificador do jogo na Steam."
+        data_tests:
+          - not_null
+  - name: stg_steam__apps
+    description: "Uma linha por jogo, com os metadados da semana mais recente em que apareceu no ranking."
+    columns:
+      - name: appid
+        description: "Identificador do jogo na Steam."
+        data_tests: [unique, not_null]
+      - name: game_name
+        description: "Nome atual do jogo."
+        data_tests: [not_null]
+      - name: is_free
+        description: "Se o jogo é gratuito (free-to-play)."
+        data_tests: [not_null]
