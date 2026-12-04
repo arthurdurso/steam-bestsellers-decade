@@ -28,14 +28,28 @@ models:
         data_tests:
           - not_null
   - name: stg_steam__apps
-    description: "Uma linha por jogo, com os metadados da semana mais recente em que apareceu no ranking."
+    description: >
+      Uma linha por jogo que já esteve no ranking, com os metadados atuais (valores de hoje, não históricos).
+      Jogos removidos da loja (is_visible = false) podem vir sem nome, tipo e publishers.
     columns:
       - name: appid
         description: "Identificador do jogo na Steam."
         data_tests: [unique, not_null]
       - name: game_name
-        description: "Nome atual do jogo."
+        description: "Nome atual do jogo. Nulo para alguns jogos removidos da loja."
+        data_tests:
+          - not_null:
+              config:
+                where: "is_visible"
+      - name: is_visible
+        description: "Se o jogo ainda está visível na loja da Steam."
         data_tests: [not_null]
+      - name: app_type
+        description: "Tipo do item na Steam (0 = jogo). Nulo para jogos removidos da loja."
+        data_tests:
+          - not_null:
+              config:
+                where: "is_visible"
       - name: is_free
         description: "Se o jogo é gratuito (free-to-play)."
         data_tests: [not_null]

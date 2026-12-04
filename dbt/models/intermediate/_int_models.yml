@@ -33,3 +33,22 @@ models:
               arguments:
                 min_value: 1
                 max_value: 20
+
+  - name: int_app_publishers
+    description: "Uma linha por jogo × publisher. Jogos sem publisher na API (ex.: removidos da loja) não aparecem."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [appid, publisher_name]
+    columns:
+      - name: appid
+        description: "Identificador do jogo na Steam."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_steam__apps')
+                field: appid
+      - name: publisher_name
+        description: "Nome atual do publisher (valor de hoje, não histórico)."
+        data_tests: [not_null]
