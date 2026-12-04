@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: int_app_tags
+    description: "Uma linha por jogo × tag. A Steam ordena as tags por relevância: tag_rank = 1 é a tag principal."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [appid, tag_rank]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [appid, tag_id]
+    columns:
+      - name: appid
+        description: "Identificador do jogo na Steam."
+        data_tests: [not_null]
+      - name: tag_id
+        description: "Identificador da tag."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('steam_tags')
+                field: tag_id
+      - name: tag_name
+        description: "Nome da tag (do seed steam_tags)."
+        data_tests: [not_null]
+      - name: tag_rank
+        description: "Posição da tag na lista do jogo (1 = mais relevante)."
+        data_tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 1
+                max_value: 20
