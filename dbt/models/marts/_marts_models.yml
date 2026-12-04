@@ -1,0 +1,35 @@
+version: 2
+
+models:
+  - name: dim_app
+    description: >
+      Uma linha por item que já esteve no ranking (jogo, DLC, software ou hardware).
+      Metadados atuais, não históricos.
+    columns:
+      - name: appid
+        description: "Identificador do item na Steam. Chave da dimensão."
+        data_tests: [unique, not_null]
+      - name: game_name
+        description: "Nome atual. '(removed from store)' para itens removidos da loja sem nome."
+        data_tests: [not_null]
+      - name: app_category
+        description: "Tipo do item: game, dlc, software, hardware ou other."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["game", "dlc", "software", "hardware", "other"]
+      - name: is_free
+        description: "Se o item é gratuito (free-to-play)."
+        data_tests: [not_null]
+      - name: is_visible
+        description: "Se o item ainda está visível na loja."
+        data_tests: [not_null]
+      - name: release_date
+        description: "Data de lançamento na Steam."
+      - name: release_year
+        description: "Ano de lançamento na Steam."
+      - name: publishers
+        description: "Publishers atuais, separados por vírgula."
+      - name: primary_tag
+        description: "Tag mais relevante do item (tag_rank = 1). Nem sempre é um gênero (ex.: Free to Play)."
