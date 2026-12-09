@@ -33,3 +33,168 @@ models:
         description: "Publishers atuais, separados por vírgula."
       - name: primary_tag
         description: "Tag mais relevante do item (tag_rank = 1). Nem sempre é um gênero (ex.: Free to Play)."
+
+  - name: dim_week
+    description: >
+      Calendário no grão do fato: uma linha por semana do ranking (terça a segunda), gerada por spine
+      da primeira à última semana coletada. sale_name é a promoção sazonal que cobre pelo menos 4 dos 7 dias.
+    columns:
+      - name: week_start
+        description: "Início da semana (terça-feira, UTC). Chave da dimensão."
+        data_tests:
+          - unique
+          - not_null
+          # Detecta buracos na ingestão: toda semana do calendário precisa existir no ranking.
+          - relationships:
+              arguments:
+                to: ref('stg_steam__weekly_ranks')
+                field: week_start
+      - name: week_index
+        description: "Número sequencial da semana (0 = primeira semana coletada)."
+        data_tests: [unique, not_null]
+      - name: year
+        description: "Ano do início da semana."
+      - name: sale_name
+        description: "Promoção sazonal da semana (nulo se nenhuma)."
+      - name: is_sale_week
+        description: "Se a semana é de promoção sazonal."
+        data_tests: [not_null]
+      - name: sale_days_in_week
+        description: "Quantos dos 7 dias da semana a promoção cobre (0 se nenhuma)."
+
+  - name: fct_weekly_rank
+    description: >
+      Uma linha por semana × posição do ranking semanal (top 100 por receita, EUA).
+      Só chaves e medidas: atributos da semana na dim_week, do item na dim_app.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [week_start, rank]
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [week_start, appid]
+    columns:
+      - name: week_start
+        description: "Início da semana (terça-feira, UTC). Chave para a dim_week."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_week')
+                field: week_start
+      - name: rank
+        description: "Posição no ranking (1 = maior receita na semana)."
+        data_tests: [not_null]
+      - name: appid
+        description: "Item na posição. Chave para a dim_app."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_app')
+                field: appid
+      - name: last_week_rank
+        description: "Posição na semana anterior, segundo a API."
+      - name: consecutive_weeks
+        description: "Semanas consecutivas no ranking, segundo a API."
+
+  - name: mart_app_longevity
+    description: "Pergunta 1: uma linha por item, com semanas no top 100, no top 10, em 1º lugar e a maior sequência contínua."
+    columns:
+      - name: appid
+        description: "Identificador do item."
+        data_tests: [unique, not_null]
+      - name: weeks_in_top100
+        description: "Total de semanas no top 100."
+        data_tests: [not_null]
+      - name: weeks_in_top10
+        description: "Semanas no top 10."
+      - name: weeks_at_rank_1
+        description: "Semanas em 1º lugar."
+      - name: best_rank
+        description: "Melhor posição alcançada."
+      - name: longest_streak_weeks
+        description: "Maior sequência de semanas seguidas no top 100."
+        data_tests: [not_null]
+      - name: first_week
+        description: "Primeira semana no top 100 (desde 2016)."
+      - name: last_week
+        description: "Última semana no top 100."
+
+  - name: mart_publisher_yearly
+    description: >
+      Pergunta 2: uma linha por ano × publisher. Jogos co-publicados contam para cada publisher,
+      então a soma dos shares de um ano pode passar de 100%.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, publisher_name]
+    columns:
+      - name: publisher_rank
+        description: "Posição do publisher no ano, por posições ocupadas."
+      - name: slots
+        description: "Posições ocupadas no ranking no ano (semanas × itens)."
+      - name: share_of_slots
+        description: "slots / total de posições do ano."
+
+  - name: mart_tag_trends
+    description: >
+      Pergunta 3: uma linha por ano × tag. Uma tag conta para um item quando está entre as 5 mais
+      relevantes dele. A soma dos shares de um ano passa de 100%.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, tag_id]
+    columns:
+      - name: share_of_slots
+        description: "Fração das posições do ano ocupadas por itens com a tag."
+
+  - name: mart_release_curves
+    description: >
+      Pergunta 4: uma linha por ano de lançamento × semana desde o lançamento (0 a 52).
+      Coorte: jogos lançados desde 2016 que entraram no top 100 nas 4 primeiras semanas
+      e já completaram 52 semanas.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [release_year, weeks_since_release]
+    columns:
+      - name: n_games
+        description: "Jogos da coorte."
+      - name: n_in_top100
+        description: "Jogos da coorte que estavam no top 100 nessa semana de vida."
+      - name: pct_in_top100
+        description: "n_in_top100 / n_games."
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1
+      - name: median_rank
+        description: "Mediana da posição entre os que estavam no top 100."
+
+  - name: mart_seasonal_sales
+    description: "Pergunta 5: uma linha por semana, com indicadores para comparar semanas de promoção com semanas normais."
+    columns:
+      - name: week_start
+        description: "Início da semana."
+        data_tests: [unique, not_null]
+      - name: n_new_entries
+        description: "Itens que não estavam no top 100 na semana anterior (nulo na primeira semana coletada)."
+      - name: pct_catalog_slots
+        description: "Fração das posições ocupadas por itens lançados há mais de 1 ano."
+      - name: median_years_since_release
+        description: "Mediana da idade (anos desde o lançamento) dos itens da semana."
+
+  - name: mart_free_to_play_yearly
+    description: >
+      Pergunta 6: uma linha por ano, com o espaço dos itens gratuitos no ranking.
+      is_free é o status atual: jogos que viraram gratuitos depois contam como gratuitos em todos os anos.
+    columns:
+      - name: year
+        description: "Ano."
+        data_tests: [unique, not_null]
+      - name: share_free_slots
+        description: "Fração das posições ocupadas por itens gratuitos."
+      - name: share_free_top10_slots
+        description: "A mesma fração, só no top 10."
