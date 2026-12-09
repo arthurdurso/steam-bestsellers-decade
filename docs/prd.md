@@ -55,7 +55,7 @@ Unity Catalog: catalog `steam`, schemas `bronze`/`silver`/`gold`/`ci`, volume `s
 | Staging | `stg_steam__apps` | Metadados mais recentes de cada jogo |
 | Intermediate | `int_app_tags`, `int_app_publishers` | Tags e publishers por jogo (relações muitos-para-muitos) |
 | Marts | `dim_app`, `fct_weekly_rank` | Dimensão de jogos e fato do ranking semanal |
-| Marts | `mart_app_longevity`, `mart_publisher_yearly`, `mart_tag_trends`, `mart_release_curves`, `mart_seasonal_sales` | Uma tabela por pergunta da seção 2 |
+| Marts | `mart_app_longevity`, `mart_publisher_yearly`, `mart_tag_trends`, `mart_release_curves`, `mart_seasonal_sales`, `mart_free_to_play_yearly` | Uma tabela por pergunta da seção 2 |
 
 ## 7. Etapas
 

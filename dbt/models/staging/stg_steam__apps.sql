@@ -8,7 +8,9 @@ WITH exploded AS (
 ranked AS (
   SELECT
     r.appid,
-    r.item.name AS game_name,
+    -- Jogos removidos da loja vêm com nome vazio: vira nulo, para os testes enxergarem.
+    nullif(r.item.name, '') AS game_name,
+    coalesce(r.item.visible, false) AS is_visible,
     r.item.type AS app_type,
     coalesce(r.item.is_free, false) AS is_free,
     to_date(timestamp_seconds(r.item.release.steam_release_date)) AS release_date,
@@ -21,6 +23,7 @@ ranked AS (
 SELECT
     appid,
     game_name,
+    is_visible,
     app_type,
     is_free,
     release_date,
